@@ -1,0 +1,45 @@
+package com.example.projecttracker
+
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.recyclerview.widget.RecyclerView
+import com.example.projecttracker.databinding.ItemProjectBinding
+
+class ProjectAdapter(private val onClick: (Project) -> Unit) : RecyclerView.Adapter<ProjectAdapter.VH>() {
+    private var items = listOf<Project>()
+
+    class VH(val b: ItemProjectBinding) : RecyclerView.ViewHolder(b.root)
+
+    fun submit(list: List<Project>) {
+        items = list
+        notifyDataSetChanged()
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+        VH(ItemProjectBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+
+    override fun getItemCount() = items.size
+
+    override fun onBindViewHolder(holder: VH, position: Int) {
+        val p = items[position]
+        val tasks = SampleData.tasksOf(p.id)
+        val pct = DeadlineHelper.progress(tasks)
+        val overdue = DeadlineHelper.overdueCount(tasks)
+        val done = tasks.count { it.status == TaskStatus.COMPLETED }
+        with(holder.b) {
+            tvTitle.text = p.title
+            val owner = if (SampleData.isInstructor) " · ${p.ownerName}" else ""
+            tvMeta.text = "${p.course} · Due ${p.dueDate.format(DATE_FMT)} · Adviser: ${p.adviser ?: "none"}$owner"
+            pbProgress.progress = pct
+            tvProgress.text = if (tasks.isEmpty()) "No tasks yet" else
+                "$pct% · $done of ${tasks.size} tasks done" +
+                        if (DeadlineHelper.isProjectCompleted(tasks)) " · Completed" else ""
+            if (overdue > 0) {
+                tvOverdue.visibility = View.VISIBLE
+                tvOverdue.text = "$overdue overdue"
+            } else tvOverdue.visibility = View.GONE
+            root.setOnClickListener { onClick(p) }
+        }
+    }
+}

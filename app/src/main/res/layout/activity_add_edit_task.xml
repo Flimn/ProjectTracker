@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="16dp">
+        <TextView android:id="@+id/tvProject" android:layout_width="match_parent" android:layout_height="wrap_content" android:textStyle="bold" />
+        <EditText android:id="@+id/etTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="Task title" android:inputType="textCapSentences" />
+        <EditText android:id="@+id/etDescription" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="Description" android:inputType="textMultiLine" android:minLines="2" />
+        <Button android:id="@+id/btnDate" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Select due date" />
+        <RadioGroup android:id="@+id/rgPriority" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <RadioButton android:id="@+id/rbLow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Low" />
+            <RadioButton android:id="@+id/rbMedium" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" android:text="Medium" />
+            <RadioButton android:id="@+id/rbHigh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="High" />
+        </RadioGroup>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Status" />
+        <Spinner android:id="@+id/spStatus" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <TextView android:id="@+id/tvError" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:textColor="#C62828" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
+            <Button android:id="@+id/btnCancel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Cancel" />
+            <Button android:id="@+id/btnSave" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:text="Save" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

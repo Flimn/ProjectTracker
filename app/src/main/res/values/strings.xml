@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">ProjectTracker</string>
+    <string name="add_project">Add Project</string>
+    <string name="edit_project">Edit Project</string>
+    <string name="no_adviser">No adviser</string>
+    <string name="error_title_length">Title must be 3–60 characters</string>
+    <string name="error_select_due_date">Please select a due date.</string>
+    <string name="error_due_date_past">Due date cannot be earlier than today.</string>
+    <string name="error_due_date_task_conflict">Cannot move the due date earlier than these tasks: %1$s</string>
+</resources>

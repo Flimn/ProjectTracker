@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:gravity="center_vertical" android:orientation="vertical" android:padding="24dp">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="ProjectTrack" android:textSize="30sp" android:textStyle="bold" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginBottom="24dp" android:text="Student Project Task Tracker" />
+    <EditText android:id="@+id/etEmail" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="Email" android:inputType="textEmailAddress" />
+    <EditText android:id="@+id/etPassword" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="Password" android:inputType="textPassword" />
+    <RadioGroup android:id="@+id/rgRole" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:orientation="horizontal">
+        <RadioButton android:id="@+id/rbStudent" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:checked="true" android:text="Student" />
+        <RadioButton android:id="@+id/rbInstructor" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="24dp" android:text="Instructor" />
+    </RadioGroup>
+    <Button android:id="@+id/btnLogin" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" android:text="Login" />
+</LinearLayout>
