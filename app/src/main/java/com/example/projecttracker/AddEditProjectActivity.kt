@@ -96,7 +96,7 @@ class AddEditProjectActivity : AppCompatActivity() {
             adviser = adviser,
             ownerName = old?.ownerName ?: SampleData.currentUserName,
         )
-        SampleData.saveProject(project)
+        SampleData.saveProject(project, this)
         Toast.makeText(this, "Project saved successfully", Toast.LENGTH_SHORT).show()
         finish()
     }

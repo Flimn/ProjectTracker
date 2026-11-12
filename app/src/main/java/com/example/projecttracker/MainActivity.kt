@@ -10,6 +10,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SampleData.initData(this)
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)

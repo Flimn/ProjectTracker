@@ -11,6 +11,7 @@ class LoginActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SampleData.initData(this)
         b = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(b.root)
 

@@ -43,6 +43,14 @@
     <string name="due_soon">DUE SOON</string>
     <string name="pending">PENDING</string>
     <string name="zero">0</string>
+    <string name="none">none</string>
+    <string name="task_saved">Task saved</string>
+    <string name="hello_advisee_header">Hello, %1$s\nAdvisee projects</string>
+    <string name="project_info_format">Course: %1$s   Due: %2$s\nAdviser: %3$s\n%4$s</string>
+    <string name="advisee_projects_title">Advisee Projects</string>
+    <string name="delete_project_dialog_title">Delete project?</string>
+    <string name="delete_project_dialog_message">This also deletes its tasks and remarks.</string>
+    <string name="write_remark_first_error">Write a remark first</string>
     <string name="error_title_length">Title must be 3–60 characters</string>
     <string name="error_select_due_date">Please select a due date.</string>
     <string name="error_due_date_past">Due date cannot be earlier than today.</string>

@@ -121,7 +121,7 @@ class AddEditTaskActivity : AppCompatActivity() {
             status = status,
             completedAt = if (status == TaskStatus.COMPLETED) (old?.completedAt ?: LocalDate.now()) else null,
         )
-        SampleData.saveTask(task)
+        SampleData.saveTask(task, this)
         Toast.makeText(this, "Task saved successfully", Toast.LENGTH_SHORT).show()
         setResult(RESULT_OK, Intent().putExtra(EXTRA_TASK, task))
         finish()

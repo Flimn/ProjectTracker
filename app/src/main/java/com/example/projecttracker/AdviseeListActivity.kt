@@ -11,10 +11,11 @@ class AdviseeListActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SampleData.initData(this)
         b = ActivityAdviseeListBinding.inflate(layoutInflater)
         setContentView(b.root)
 
-        title = "Advisee Projects"
+        title = getString(R.string.advisee_projects_title)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         adapter = ProjectAdapter { p ->
@@ -22,15 +23,22 @@ class AdviseeListActivity : AppCompatActivity() {
         }
         b.rvAdvisees.adapter = adapter
         b.tvLogout.setOnClickListener {
-            startActivity(Intent(this, LoginActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            startActivity(
+                Intent(this, LoginActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+            )
         }
     }
 
     override fun onResume() {
         super.onResume()
-        b.tvHeader.text = "Hello, ${SampleData.currentUserName}\nAdvisee projects"
-        adapter.submit(SampleData.projects.filter { it.adviser == SampleData.INSTRUCTOR_NAME }.sortedBy { it.dueDate })
+        b.tvHeader.text = getString(R.string.hello_advisee_header, SampleData.currentUserName)
+        adapter.submit(
+            SampleData.projects.asSequence()
+                .filter { it.adviser == SampleData.INSTRUCTOR_NAME }
+                .sortedBy { it.dueDate }
+                .toList(),
+        )
     }
 
     override fun onSupportNavigateUp(): Boolean {
