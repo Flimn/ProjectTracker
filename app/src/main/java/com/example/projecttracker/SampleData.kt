@@ -2,7 +2,7 @@ package com.example.projecttracker
 
 import java.time.LocalDate
 
-/** In-memory mock data for the Phase 1 local prototype (replaced by Firestore later). */
+
 object SampleData {
     const val INSTRUCTOR_NAME = "Prof. Reyes"
     val adviserNames = listOf("Prof. Reyes", "Prof. Santos")
