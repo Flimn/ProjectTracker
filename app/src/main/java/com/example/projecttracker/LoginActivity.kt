@@ -14,8 +14,7 @@ class LoginActivity : AppCompatActivity() {
         b = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(b.root)
 
-        title = "Login"
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        title = getString(R.string.login)
 
         b.btnLogin.setOnClickListener {
             val email = b.etEmail.text.toString().trim()
@@ -36,10 +35,5 @@ class LoginActivity : AppCompatActivity() {
             startActivity(Intent(this, target))
             finish() // back from the home screen must not return to Login
         }
-    }
-
-    override fun onSupportNavigateUp(): Boolean {
-        finish()
-        return true
     }
 }
