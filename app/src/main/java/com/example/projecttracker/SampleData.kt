@@ -1,7 +1,10 @@
 package com.example.projecttracker
 
 import android.content.Context
+import android.util.Log
+import android.widget.Toast
 import androidx.core.content.edit
+import com.google.firebase.firestore.FirebaseFirestore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -19,6 +22,7 @@ object SampleData {
     private var counter = 100
 
     private var initialized = false
+    private val firestore by lazy { FirebaseFirestore.getInstance() }
 
     fun newId(prefix: String) = "$prefix${counter++}"
 
@@ -78,6 +82,7 @@ object SampleData {
                     }
                 }
                 initialized = true
+                syncFromFirebase()
                 return
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -85,6 +90,7 @@ object SampleData {
         }
         resetDefaults()
         initialized = true
+        syncFromFirebase()
     }
 
     fun persist(context: Context) {
@@ -112,12 +118,14 @@ object SampleData {
         val i = tasks.indexOfFirst { it.id == task.id }
         if (i >= 0) tasks[i] = task else tasks.add(task)
         context?.let { persist(it) }
+        saveTaskToFirebase(task, context)
     }
 
     fun saveProject(p: Project, context: Context? = null) {
         val i = projects.indexOfFirst { it.id == p.id }
         if (i >= 0) projects[i] = p else projects.add(p)
         context?.let { persist(it) }
+        saveProjectToFirebase(p, context)
     }
 
     fun deleteProject(id: String, context: Context? = null) {
@@ -125,11 +133,133 @@ object SampleData {
         tasks.removeAll { it.projectId == id }
         remarks.removeAll { it.projectId == id }
         context?.let { persist(it) }
+        deleteProjectFromFirebase(id, context)
     }
 
     fun addRemark(remark: Remark, context: Context? = null) {
         remarks.add(remark)
         context?.let { persist(it) }
+        saveRemarkToFirebase(remark, context)
+    }
+
+    // --- FIREBASE CREATE (WRITE) OPERATIONS ---
+    private fun saveProjectToFirebase(project: Project, context: Context? = null) {
+        try {
+            val map = mapOf(
+                "id" to project.id,
+                "title" to project.title,
+                "course" to project.course,
+                "description" to project.description,
+                "dueDate" to project.dueDate.toString(),
+                "adviser" to (project.adviser ?: ""),
+                "ownerName" to project.ownerName,
+            )
+            firestore.collection("projects").document(project.id).set(map)
+                .addOnSuccessListener {
+                    Log.d("FirebaseSync", "Project saved to Firebase: ${project.id}")
+                    context?.let { ctx -> Toast.makeText(ctx, "Firebase: Project synced!", Toast.LENGTH_SHORT).show() }
+                }
+                .addOnFailureListener { e ->
+                    Log.e("FirebaseSync", "Failed to save project to Firebase", e)
+                    context?.let { ctx -> Toast.makeText(ctx, "Firebase error: ${e.message}", Toast.LENGTH_LONG).show() }
+                }
+        } catch (e: Exception) {
+            Log.e("FirebaseSync", "Error saving project to Firebase", e)
+        }
+    }
+
+    private fun saveTaskToFirebase(task: Task, context: Context? = null) {
+        try {
+            val map = mapOf(
+                "id" to task.id,
+                "projectId" to task.projectId,
+                "title" to task.title,
+                "description" to task.description,
+                "dueDate" to task.dueDate.toString(),
+                "priority" to task.priority.name,
+                "status" to task.status.name,
+                "completedAt" to (task.completedAt?.toString() ?: ""),
+            )
+            firestore.collection("tasks").document(task.id).set(map)
+                .addOnSuccessListener {
+                    Log.d("FirebaseSync", "Task saved to Firebase: ${task.id}")
+                    context?.let { ctx -> Toast.makeText(ctx, "Firebase: Task synced!", Toast.LENGTH_SHORT).show() }
+                }
+                .addOnFailureListener { e ->
+                    Log.e("FirebaseSync", "Failed to save task to Firebase", e)
+                    context?.let { ctx -> Toast.makeText(ctx, "Firebase error: ${e.message}", Toast.LENGTH_LONG).show() }
+                }
+        } catch (e: Exception) {
+            Log.e("FirebaseSync", "Error saving task to Firebase", e)
+        }
+    }
+
+    private fun saveRemarkToFirebase(remark: Remark, context: Context? = null) {
+        try {
+            val map = mapOf(
+                "id" to remark.id,
+                "projectId" to remark.projectId,
+                "instructorName" to remark.instructorName,
+                "message" to remark.message,
+            )
+            firestore.collection("remarks").document(remark.id).set(map)
+                .addOnSuccessListener {
+                    Log.d("FirebaseSync", "Remark saved to Firebase: ${remark.id}")
+                    context?.let { ctx -> Toast.makeText(ctx, "Firebase: Remark synced!", Toast.LENGTH_SHORT).show() }
+                }
+                .addOnFailureListener { e ->
+                    Log.e("FirebaseSync", "Failed to save remark to Firebase", e)
+                    context?.let { ctx -> Toast.makeText(ctx, "Firebase error: ${e.message}", Toast.LENGTH_LONG).show() }
+                }
+        } catch (e: Exception) {
+            Log.e("FirebaseSync", "Error saving remark to Firebase", e)
+        }
+    }
+
+    private fun deleteProjectFromFirebase(id: String, context: Context? = null) {
+        try {
+            firestore.collection("projects").document(id).delete()
+                .addOnSuccessListener {
+                    Log.d("FirebaseSync", "Project deleted from Firebase: $id")
+                    context?.let { ctx -> Toast.makeText(ctx, "Firebase: Project deleted!", Toast.LENGTH_SHORT).show() }
+                }
+                .addOnFailureListener { e ->
+                    Log.e("FirebaseSync", "Failed to delete project from Firebase", e)
+                    context?.let { ctx -> Toast.makeText(ctx, "Firebase error: ${e.message}", Toast.LENGTH_LONG).show() }
+                }
+        } catch (e: Exception) {
+            Log.e("FirebaseSync", "Error deleting project from Firebase", e)
+        }
+    }
+
+    // --- FIREBASE READ (RETRIEVE) OPERATIONS ---
+    fun syncFromFirebase(onComplete: (() -> Unit)? = null) {
+        try {
+            firestore.collection("projects").get()
+                .addOnSuccessListener { snapshot ->
+                    val fetched = snapshot.documents.mapNotNull { doc ->
+                        try {
+                            Project(
+                                id = doc.getString("id") ?: doc.id,
+                                title = doc.getString("title") ?: "",
+                                course = doc.getString("course") ?: "",
+                                description = doc.getString("description") ?: "",
+                                dueDate = LocalDate.parse(doc.getString("dueDate")),
+                                adviser = doc.getString("adviser").takeIf { !it.isNullOrEmpty() },
+                                ownerName = doc.getString("ownerName") ?: "Student",
+                            )
+                        } catch (_: Exception) { null }
+                    }
+                    if (fetched.isNotEmpty()) {
+                        projects.clear()
+                        projects.addAll(fetched)
+                        onComplete?.invoke()
+                    }
+                }
+                .addOnFailureListener { e -> Log.e("FirebaseSync", "Failed to fetch projects from Firebase", e) }
+        } catch (e: Exception) {
+            Log.e("FirebaseSync", "Error syncing from Firebase", e)
+        }
     }
 
     private fun Project.toJson() = JSONObject().apply {

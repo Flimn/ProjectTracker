@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "260188197786",
+    "project_id": "projecttracker-1e3e2",
+    "storage_bucket": "projecttracker-1e3e2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:260188197786:android:30d5353ecadea2eb7f2023",
+        "android_client_info": {
+          "package_name": "com.example.projecttracker"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAaQpd9GaZcKE9ElKeYEk-9z-uVhtEsx6c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
