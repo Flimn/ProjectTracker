@@ -10,8 +10,8 @@ import org.json.JSONObject
 import java.time.LocalDate
 
 object SampleData {
-    const val INSTRUCTOR_NAME = "Prof. Reyes"
-    val adviserNames = listOf("Prof. Reyes", "Prof. Santos")
+    var INSTRUCTOR_NAME = "Prof. Reyes"
+    val adviserNames = mutableListOf("Prof. Reyes", "Prof. Santos")
 
     var currentUserName = "Student"
     var isInstructor = false
@@ -34,6 +34,8 @@ object SampleData {
         projects.clear()
         tasks.clear()
         remarks.clear()
+        if (!adviserNames.contains("Prof. Reyes")) adviserNames.add("Prof. Reyes")
+        if (!adviserNames.contains("Prof. Santos")) adviserNames.add("Prof. Santos")
 
         val t = LocalDate.now()
         projects += Project("p1", "Database Systems Final Project", "DBSYS32", "ERD, tables, queries and report.", t.plusDays(14), "Prof. Reyes")
@@ -59,6 +61,7 @@ object SampleData {
         val savedProjects = prefs.getString("projects", null)
         val savedTasks = prefs.getString("tasks", null)
         val savedRemarks = prefs.getString("remarks", null)
+        val savedAdvisers = prefs.getString("advisers", null)
 
         if (!savedProjects.isNullOrEmpty() && !savedTasks.isNullOrEmpty()) {
             try {
@@ -81,6 +84,14 @@ object SampleData {
                         remarks.add(remarkFromJson(rArray.getJSONObject(i)))
                     }
                 }
+
+                if (!savedAdvisers.isNullOrEmpty()) {
+                    val aArray = JSONArray(savedAdvisers)
+                    for (i in 0 until aArray.length()) {
+                        val name = aArray.getString(i)
+                        if (!adviserNames.contains(name)) adviserNames.add(name)
+                    }
+                }
                 initialized = true
                 syncFromFirebase()
                 return
@@ -99,14 +110,28 @@ object SampleData {
             val pArray = JSONArray().apply { projects.forEach { put(it.toJson()) } }
             val tArray = JSONArray().apply { tasks.forEach { put(it.toJson()) } }
             val rArray = JSONArray().apply { remarks.forEach { put(it.toJson()) } }
+            val aArray = JSONArray().apply { adviserNames.forEach { put(it) } }
 
             prefs.edit {
                 putString("projects", pArray.toString())
                 putString("tasks", tArray.toString())
                 putString("remarks", rArray.toString())
+                putString("advisers", aArray.toString())
             }
         } catch (e: Exception) {
             e.printStackTrace()
+        }
+    }
+
+    fun addAdviserName(name: String, context: Context? = null) {
+        val formatted = if (name.startsWith("Prof.", ignoreCase = true) || name.startsWith("Dr.", ignoreCase = true)) {
+            name
+        } else {
+            "Prof. $name"
+        }
+        if (!adviserNames.contains(formatted)) {
+            adviserNames.add(formatted)
+            context?.let { persist(it) }
         }
     }
 
@@ -253,6 +278,9 @@ object SampleData {
                     if (fetched.isNotEmpty()) {
                         projects.clear()
                         projects.addAll(fetched)
+                        fetched.mapNotNull { it.adviser }.forEach { adviser ->
+                            if (!adviserNames.contains(adviser)) adviserNames.add(adviser)
+                        }
                         onComplete?.invoke()
                     }
                 }
