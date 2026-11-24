@@ -57,4 +57,15 @@
     <string name="error_due_date_task_conflict">Cannot move the due date earlier than these tasks: %1$s</string>
     <string name="task_due_date_max_error">Task due date cannot be later than the project due date (%1$s).</string>
     <string name="duplicate_task_title_error">A task with this title already exists in this project.</string>
+
+    <string name="student_portal">Student</string>
+    <string name="instructor_portal">Instructor / Adviser</string>
+    <string name="username_or_email">Name or Email</string>
+    <string name="student_username_hint">e.g. Juan or student@gmail.com</string>
+    <string name="instructor_username_hint">e.g. Reyes, Santos, or prof@gmail.com</string>
+    <string name="login_as_student">Login as Student</string>
+    <string name="login_as_instructor">Login as Instructor</string>
+    <string name="student_login_title">Student Portal</string>
+    <string name="instructor_login_title">Instructor / Adviser Portal</string>
+    <string name="enter_name_error">Enter a name or email</string>
 </resources>
