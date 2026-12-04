@@ -31,7 +31,7 @@ class ProjectsFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        adapter.submit(SampleData.projects.sortedBy { it.dueDate })
+        adapter.submit(SampleData.currentStudentProjects().sortedBy { it.dueDate })
     }
 
     override fun onDestroyView() {

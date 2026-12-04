@@ -65,7 +65,7 @@ object DeadlineHelper {
     fun progress(tasks: List<Task>): Int =
         if (tasks.isEmpty()) 0 else tasks.count { it.status == TaskStatus.COMPLETED } * 100 / tasks.size
 
-    fun overdueCount(tasks: List<Task>): Int = tasks.count { stateOf(it) == DeadlineState.OVERDUE }
+    fun overdueCount(tasks: List<Task>, today: LocalDate = LocalDate.now()): Int = tasks.count { stateOf(it, today) == DeadlineState.OVERDUE }
 
     fun isProjectCompleted(tasks: List<Task>): Boolean =
         tasks.isNotEmpty() && tasks.all { it.status == TaskStatus.COMPLETED }

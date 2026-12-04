@@ -33,13 +33,19 @@ class DashboardFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        val all = SampleData.tasks
+        val all = if (SampleData.isInstructor) SampleData.tasks else SampleData.currentStudentTasks()
         val states = all.map { DeadlineHelper.stateOf(it) }
-        b.tvGreeting.text = "Hello, ${SampleData.currentUserName}"
+        b.tvGreeting.text = getString(R.string.hello_user, SampleData.currentUserName)
         b.tvOverdue.text = states.count { it == DeadlineState.OVERDUE }.toString()
         b.tvDueSoon.text = states.count { it == DeadlineState.DUE_SOON }.toString()
         b.tvPending.text = states.count { it == DeadlineState.PENDING }.toString()
-        adapter.submit(all.filter { it.status != TaskStatus.COMPLETED }.sortedBy { it.dueDate }.take(6))
+        adapter.submit(
+            all.asSequence()
+                .filter { it.status != TaskStatus.COMPLETED }
+                .sortedBy { it.dueDate }
+                .take(6)
+                .toList(),
+        )
     }
 
     override fun onDestroyView() {

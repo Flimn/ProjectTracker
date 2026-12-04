@@ -46,6 +46,9 @@
     <string name="none">none</string>
     <string name="task_saved">Task saved</string>
     <string name="hello_advisee_header">Hello, %1$s\nAdvisee projects</string>
+    <string name="hello_user">Hello, %1$s</string>
+    <string name="all_states">All states</string>
+    <string name="all_projects">All projects</string>
     <string name="project_info_format">Course: %1$s   Due: %2$s\nAdviser: %3$s\n%4$s</string>
     <string name="advisee_projects_title">Advisee Projects</string>
     <string name="delete_project_dialog_title">Delete project?</string>

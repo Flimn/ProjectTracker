@@ -2,6 +2,7 @@ package com.example.projecttracker
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.example.projecttracker.databinding.ActivityLoginBinding
@@ -19,10 +20,22 @@ class LoginActivity : AppCompatActivity() {
 
         title = getString(R.string.login)
 
+        fun updateAutocompleteOptions(isInstructorMode: Boolean) {
+            val names = if (isInstructorMode) SampleData.adviserNames else SampleData.studentNames
+            val adapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, names)
+            b.etIdentifier.setAdapter(adapter)
+        }
+
+        updateAutocompleteOptions(false)
+
+        b.etIdentifier.setOnClickListener { b.etIdentifier.showDropDown() }
+
         // Switch UI mode when role toggle button changes
         b.toggleRole.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
-                if (checkedId == R.id.btnInstructorRole) {
+                val isInstructorMode = checkedId == R.id.btnInstructorRole
+                updateAutocompleteOptions(isInstructorMode)
+                if (isInstructorMode) {
                     b.tvPortalTitle.text = getString(R.string.instructor_login_title)
                     b.etIdentifier.hint = getString(R.string.instructor_username_hint)
                     b.btnLogin.text = getString(R.string.login_as_instructor)
@@ -67,6 +80,7 @@ class LoginActivity : AppCompatActivity() {
                 SampleData.addAdviserName(instructorTitle, this)
             } else {
                 SampleData.currentUserName = displayName
+                SampleData.addStudentName(displayName, this)
             }
 
             // Attempt Firebase Auth sign-in if email format is used

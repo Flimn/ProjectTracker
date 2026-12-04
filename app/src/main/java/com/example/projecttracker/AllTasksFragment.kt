@@ -27,7 +27,8 @@ class AllTasksFragment : Fragment() {
         }
         b.rvAllTasks.adapter = adapter
 
-        val stateNames = listOf("All states") + DeadlineState.values().map { it.label }
+        val allStatesLabel = getString(R.string.all_states)
+        val stateNames = listOf(allStatesLabel) + DeadlineState.entries.map { it.label }
         b.spState.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, stateNames)
 
         val listener = object : AdapterView.OnItemSelectedListener {
@@ -41,7 +42,9 @@ class AllTasksFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         val prev = b.spProject.selectedItem as? String
-        val names = listOf("All projects") + SampleData.projects.map { it.title }
+        val studentProjects = SampleData.currentStudentProjects()
+        val allProjectsLabel = getString(R.string.all_projects)
+        val names = listOf(allProjectsLabel) + studentProjects.map { it.title }
         b.spProject.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, names)
         val idx = names.indexOf(prev)
         if (idx >= 0) b.spProject.setSelection(idx)
@@ -52,14 +55,21 @@ class AllTasksFragment : Fragment() {
         if (_b == null) return
         val proj = b.spProject.selectedItem as? String
         val state = b.spState.selectedItem as? String
-        val all = SampleData.tasks
+        val allProjectsLabel = getString(R.string.all_projects)
+        val allStatesLabel = getString(R.string.all_states)
+        val all = SampleData.currentStudentTasks()
         // same-day highlight: 2+ incomplete tasks due on the same date (FR-09)
-        val counts = all.filter { it.status != TaskStatus.COMPLETED }.groupingBy { it.dueDate }.eachCount()
+        val counts = all.asSequence()
+            .filter { it.status != TaskStatus.COMPLETED }
+            .groupingBy { it.dueDate }
+            .eachCount()
         var list = all.sortedBy { it.dueDate }
-        if (proj != null && proj != "All projects")
+        if ((proj != null) && (proj != allProjectsLabel)) {
             list = list.filter { SampleData.projectById(it.projectId)?.title == proj }
-        if (state != null && state != "All states")
+        }
+        if ((state != null) && (state != allStatesLabel)) {
             list = list.filter { DeadlineHelper.stateOf(it).label == state }
+        }
         adapter.submit(list, counts)
     }
 

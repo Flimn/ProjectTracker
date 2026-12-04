@@ -12,6 +12,7 @@ import java.time.LocalDate
 object SampleData {
     var INSTRUCTOR_NAME = "Prof. Reyes"
     val adviserNames = mutableListOf("Prof. Reyes", "Prof. Santos")
+    val studentNames = mutableListOf("Student", "Juan Dela Cruz")
 
     var currentUserName = "Student"
     var isInstructor = false
@@ -36,11 +37,13 @@ object SampleData {
         remarks.clear()
         if (!adviserNames.contains("Prof. Reyes")) adviserNames.add("Prof. Reyes")
         if (!adviserNames.contains("Prof. Santos")) adviserNames.add("Prof. Santos")
+        if (!studentNames.contains("Student")) studentNames.add("Student")
+        if (!studentNames.contains("Juan Dela Cruz")) studentNames.add("Juan Dela Cruz")
 
         val t = LocalDate.now()
-        projects += Project("p1", "Database Systems Final Project", "DBSYS32", "ERD, tables, queries and report.", t.plusDays(14), "Prof. Reyes")
-        projects += Project("p2", "Integrative Programming App", "INTPROG", "Android app with Firebase.", t.plusDays(10), "Prof. Santos")
-        projects += Project("p3", "Software Engineering Documentation", "SOFTENG", "Agile docs and test plan.", t.plusDays(21), "Prof. Reyes")
+        projects += Project("p1", "Database Systems Final Project", "DBSYS32", "ERD, tables, queries and report.", t.plusDays(14), "Prof. Reyes", ownerName = "Student")
+        projects += Project("p2", "Integrative Programming App", "INTPROG", "Android app with Firebase.", t.plusDays(10), "Prof. Santos", ownerName = "Student")
+        projects += Project("p3", "Software Engineering Documentation", "SOFTENG", "Agile docs and test plan.", t.plusDays(21), "Prof. Reyes", ownerName = "Student")
 
         tasks += Task("t1", "p1", "Draft ERD", "Entities and relationships", t.minusDays(3), Priority.HIGH, TaskStatus.IN_PROGRESS)
         tasks += Task("t2", "p1", "Build tables", "Create MySQL tables", t.minusDays(4), Priority.MEDIUM, TaskStatus.COMPLETED, t.minusDays(5))
@@ -62,6 +65,7 @@ object SampleData {
         val savedTasks = prefs.getString("tasks", null)
         val savedRemarks = prefs.getString("remarks", null)
         val savedAdvisers = prefs.getString("advisers", null)
+        val savedStudents = prefs.getString("students", null)
 
         if (!savedProjects.isNullOrEmpty() && !savedTasks.isNullOrEmpty()) {
             try {
@@ -92,6 +96,13 @@ object SampleData {
                         if (!adviserNames.contains(name)) adviserNames.add(name)
                     }
                 }
+                if (!savedStudents.isNullOrEmpty()) {
+                    val sArray = JSONArray(savedStudents)
+                    for (i in 0 until sArray.length()) {
+                        val name = sArray.getString(i)
+                        if (!studentNames.contains(name)) studentNames.add(name)
+                    }
+                }
                 initialized = true
                 syncFromFirebase()
                 return
@@ -111,12 +122,14 @@ object SampleData {
             val tArray = JSONArray().apply { tasks.forEach { put(it.toJson()) } }
             val rArray = JSONArray().apply { remarks.forEach { put(it.toJson()) } }
             val aArray = JSONArray().apply { adviserNames.forEach { put(it) } }
+            val sArray = JSONArray().apply { studentNames.forEach { put(it) } }
 
             prefs.edit {
                 putString("projects", pArray.toString())
                 putString("tasks", tArray.toString())
                 putString("remarks", rArray.toString())
                 putString("advisers", aArray.toString())
+                putString("students", sArray.toString())
             }
         } catch (e: Exception) {
             e.printStackTrace()
@@ -133,6 +146,24 @@ object SampleData {
             adviserNames.add(formatted)
             context?.let { persist(it) }
         }
+    }
+
+    fun addStudentName(name: String, context: Context? = null) {
+        if (name.isBlank()) return
+        val formatted = name.trim().replaceFirstChar { it.uppercase() }
+        if (!studentNames.any { it.equals(formatted, ignoreCase = true) }) {
+            studentNames.add(formatted)
+            context?.let { persist(it) }
+        }
+    }
+
+    fun currentStudentProjects(): List<Project> {
+        return projects.filter { it.ownerName.equals(currentUserName, ignoreCase = true) }
+    }
+
+    fun currentStudentTasks(): List<Task> {
+        val myProjectIds = currentStudentProjects().map { it.id }.toSet()
+        return tasks.filter { myProjectIds.contains(it.projectId) }
     }
 
     fun projectById(id: String) = projects.firstOrNull { it.id == id }
@@ -278,8 +309,13 @@ object SampleData {
                     if (fetched.isNotEmpty()) {
                         projects.clear()
                         projects.addAll(fetched)
-                        fetched.mapNotNull { it.adviser }.forEach { adviser ->
-                            if (!adviserNames.contains(adviser)) adviserNames.add(adviser)
+                        fetched.forEach { p ->
+                            p.adviser?.let { adviser ->
+                                if (!adviserNames.contains(adviser)) adviserNames.add(adviser)
+                            }
+                            if (p.ownerName.isNotBlank() && !studentNames.contains(p.ownerName)) {
+                                studentNames.add(p.ownerName)
+                            }
                         }
                         onComplete?.invoke()
                     }

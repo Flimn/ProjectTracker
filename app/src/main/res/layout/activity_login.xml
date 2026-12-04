@@ -67,11 +67,12 @@
             android:text="@string/username_or_email"
             android:textStyle="bold" />
 
-        <EditText
+        <AutoCompleteTextView
             android:id="@+id/etIdentifier"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:autofillHints="username"
+            android:completionThreshold="1"
             android:hint="@string/student_username_hint"
             android:inputType="textPersonName" />
 
