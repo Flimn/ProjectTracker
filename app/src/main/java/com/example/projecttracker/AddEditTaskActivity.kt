@@ -75,14 +75,30 @@ class AddEditTaskActivity : AppCompatActivity() {
             Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
             return
         }
+        val old = existing
+        val isTitleSameAsExisting = (old != null) && old.title.trim().equals(titleInput, ignoreCase = true)
+
+        if (!isTitleSameAsExisting) {
+            val isDuplicate = SampleData.tasksOf(project.id).any {
+                !it.id.equals(old?.id, ignoreCase = true) &&
+                        it.title.trim().equals(titleInput, ignoreCase = true)
+            }
+            if (isDuplicate) {
+                val err = getString(R.string.duplicate_task_title_error)
+                b.etTitle.error = err
+                b.tvError.text = err
+                Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
+                return
+            }
+        }
         val date = dueDate
         if (date == null) {
             val err = getString(R.string.error_select_due_date)
+            b.etTitle.error = err
             b.tvError.text = err
             Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
             return
         }
-        val old = existing
         val isDueDateChanged = (old == null) || (old.dueDate != date)
         if (isDueDateChanged && date.isBefore(LocalDate.now()) && !project.dueDate.isBefore(LocalDate.now())) {
             val err = getString(R.string.error_due_date_past)
@@ -93,13 +109,6 @@ class AddEditTaskActivity : AppCompatActivity() {
         val maxAllowedDate = if (project.dueDate.isBefore(LocalDate.now())) LocalDate.now() else project.dueDate
         if (date.isAfter(maxAllowedDate)) {
             val err = getString(R.string.task_due_date_max_error, project.dueDate.format(DATE_FMT))
-            b.tvError.text = err
-            Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val isDuplicate = SampleData.tasksOf(project.id).any { (it.id != old?.id) && it.title.equals(titleInput, ignoreCase = true) }
-        if (isDuplicate) {
-            val err = getString(R.string.duplicate_task_title_error)
             b.tvError.text = err
             Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
             return

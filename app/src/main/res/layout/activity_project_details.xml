@@ -12,6 +12,15 @@
         android:padding="16dp">
 
         <TextView
+            android:id="@+id/tvStudentOwnerHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:textColor="#1565C0"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/tvInfo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
@@ -54,6 +63,15 @@
                 android:layout_weight="1"
                 android:text="@string/delete_project" />
         </LinearLayout>
+
+        <Button
+            android:id="@+id/btnRemindStudent"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/remind_student"
+            android:visibility="gone" />
 
         <TextView
             android:layout_width="wrap_content"

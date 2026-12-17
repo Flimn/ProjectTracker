@@ -60,14 +60,32 @@ class AddEditProjectActivity : AppCompatActivity() {
             Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
             return
         }
+        val old = existing
+        val isTitleSameAsExisting = (old != null) && old.title.trim().equals(titleInput, ignoreCase = true)
+
+        if (!isTitleSameAsExisting) {
+            val owner = old?.ownerName ?: SampleData.currentUserName
+            val isDuplicate = SampleData.projects.any {
+                it.ownerName.equals(owner, ignoreCase = true) &&
+                        !it.id.equals(old?.id, ignoreCase = true) &&
+                        it.title.trim().equals(titleInput, ignoreCase = true)
+            }
+            if (isDuplicate) {
+                val err = getString(R.string.duplicate_project_title_error)
+                b.etTitle.error = err
+                b.tvError.text = err
+                Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
+                return
+            }
+        }
         val date = dueDate
         if (date == null) {
             val err = getString(R.string.error_select_due_date)
+            b.etTitle.error = err
             b.tvError.text = err
             Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
             return
         }
-        val old = existing
         val isDueDateChanged = (old == null) || (old.dueDate != date)
         if (isDueDateChanged && date.isBefore(LocalDate.now())) {
             val err = getString(R.string.error_due_date_past)

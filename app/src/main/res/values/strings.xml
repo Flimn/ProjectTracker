@@ -44,13 +44,17 @@
     <string name="pending">PENDING</string>
     <string name="zero">0</string>
     <string name="none">none</string>
+    <string name="projects_upper">PROJECTS</string>
+    <string name="tasks_upper">TASKS</string>
     <string name="task_saved">Task saved</string>
     <string name="hello_advisee_header">Hello, %1$s\nAdvisee projects</string>
     <string name="hello_user">Hello, %1$s</string>
     <string name="all_states">All states</string>
     <string name="all_projects">All projects</string>
-    <string name="project_info_format">Course: %1$s   Due: %2$s\nAdviser: %3$s\n%4$s</string>
-    <string name="project_adapter_meta">%1$s · Due %2$s · Adviser: %3$s%4$s</string>
+    <string name="student_owner_format">Student: %1$s</string>
+    <string name="project_info_format">Student: %1$s\nCourse: %2$s   Due: %3$s\nAdviser: %4$s\n%5$s</string>
+    <string name="project_info_format_no_owner">Course: %1$s   Due: %2$s\nAdviser: %3$s\n%4$s</string>
+    <string name="project_adapter_meta">%1$s · Due %2$s · Adviser: %3$s</string>
     <string name="task_adapter_meta">%1$s · Due %2$s · %3$s · %4$s</string>
     <string name="overdue_count">%1$d overdue</string>
     <string name="same_day_tasks_count">! %1$d tasks due this day</string>
@@ -64,6 +68,13 @@
     <string name="error_due_date_task_conflict">Cannot move the due date earlier than these tasks: %1$s</string>
     <string name="task_due_date_max_error">Task due date cannot be later than the project due date (%1$s).</string>
     <string name="duplicate_task_title_error">A task with this title already exists in this project.</string>
+    <string name="duplicate_project_title_error">A project with this title already exists.</string>
+
+    <string name="my_advisee_projects">My Advisee Projects</string>
+    <string name="all_student_projects">All Student Projects</string>
+    <string name="remind_student">Send Deadline Reminder</string>
+    <string name="reminder_sent_toast">Deadline reminder sent to %1$s!</string>
+    <string name="reminder_remark_text">Deadline Reminder from %1$s: Please check your project due date (%2$s) and tasks!</string>
 
     <string name="student_portal">Student</string>
     <string name="instructor_portal">Instructor / Adviser</string>

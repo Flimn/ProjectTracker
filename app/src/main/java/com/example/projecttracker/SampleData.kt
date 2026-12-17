@@ -5,6 +5,7 @@ import android.util.Log
 import android.widget.Toast
 import androidx.core.content.edit
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.QuerySnapshot
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -28,6 +29,18 @@ object SampleData {
 
     fun newId(prefix: String) = "$prefix${counter++}"
 
+    fun clearAllData(context: Context) {
+        val prefs = context.getSharedPreferences("project_tracker_prefs", Context.MODE_PRIVATE)
+        prefs.edit { clear() }
+        projects.clear()
+        tasks.clear()
+        remarks.clear()
+        users.clear()
+        adviserNames.clear()
+        studentNames.clear()
+        initialized = false
+    }
+
     init {
         resetDefaults()
     }
@@ -37,33 +50,8 @@ object SampleData {
         tasks.clear()
         remarks.clear()
         users.clear()
-
-        users.add(User("student", "123456", "Student", "Student"))
-        users.add(User("juan", "123456", "Student", "Juan Dela Cruz"))
-        users.add(User("reyes", "123456", "Instructor", "Prof. Reyes"))
-        users.add(User("santos", "123456", "Instructor", "Prof. Santos"))
-
-        if (!adviserNames.contains("Prof. Reyes")) adviserNames.add("Prof. Reyes")
-        if (!adviserNames.contains("Prof. Santos")) adviserNames.add("Prof. Santos")
-        if (!studentNames.contains("Student")) studentNames.add("Student")
-        if (!studentNames.contains("Juan Dela Cruz")) studentNames.add("Juan Dela Cruz")
-
-        val t = LocalDate.now()
-        projects += Project("p1", "Database Systems Final Project", "DBSYS32", "ERD, tables, queries and report.", t.plusDays(14), "Prof. Reyes", ownerName = "Student")
-        projects += Project("p2", "Integrative Programming App", "INTPROG", "Android app with Firebase.", t.plusDays(10), "Prof. Santos", ownerName = "Student")
-        projects += Project("p3", "Software Engineering Documentation", "SOFTENG", "Agile docs and test plan.", t.plusDays(21), "Prof. Reyes", ownerName = "Student")
-
-        tasks += Task("t1", "p1", "Draft ERD", "Entities and relationships", t.minusDays(3), Priority.HIGH, TaskStatus.IN_PROGRESS)
-        tasks += Task("t2", "p1", "Build tables", "Create MySQL tables", t.minusDays(4), Priority.MEDIUM, TaskStatus.COMPLETED, t.minusDays(5))
-        tasks += Task("t3", "p1", "Write SQL queries", "Joins and reports", t.plusDays(2), Priority.MEDIUM, TaskStatus.NOT_STARTED)
-        tasks += Task("t4", "p1", "Final report", "Compile documentation", t.plusDays(13), Priority.LOW, TaskStatus.NOT_STARTED)
-        tasks += Task("t5", "p2", "Proposal", "Phase 1 proposal", t.minusDays(6), Priority.MEDIUM, TaskStatus.COMPLETED, t.minusDays(6))
-        tasks += Task("t6", "p2", "Wireframes", "Main screens", t.plusDays(2), Priority.HIGH, TaskStatus.IN_PROGRESS)
-        tasks += Task("t7", "p2", "Local prototype", "RecyclerView and navigation", t.plusDays(7), Priority.HIGH, TaskStatus.NOT_STARTED)
-        tasks += Task("t8", "p3", "Agile methodology doc", "Describe the process", t.plusDays(1), Priority.MEDIUM, TaskStatus.NOT_STARTED)
-        tasks += Task("t9", "p3", "Test plan", "Test cases", t.plusDays(5), Priority.MEDIUM, TaskStatus.NOT_STARTED)
-
-        remarks += Remark("r1", "p1", "Prof. Reyes", "Finalize ERD before Friday.")
+        adviserNames.clear()
+        studentNames.clear()
     }
 
     fun initData(context: Context) {
@@ -176,6 +164,9 @@ object SampleData {
         if (!adviserNames.contains(formatted)) {
             adviserNames.add(formatted)
             context?.let { persist(it) }
+            try {
+                firestore.collection("teachers").document(formatted).set(mapOf("instructorName" to formatted, "role" to "Instructor"))
+            } catch (_: Exception) {}
         }
     }
 
@@ -197,7 +188,7 @@ object SampleData {
         return tasks.filter { myProjectIds.contains(it.projectId) }
     }
 
-    fun projectById(id: String) = projects.firstOrNull { it.id == id }
+    fun projectById(id: String) = projects.firstOrNull { it.id.equals(id.trim(), ignoreCase = true) }
     fun tasksOf(projectId: String) = tasks.filter { it.projectId == projectId }.sortedBy { it.dueDate }
     fun remarksOf(projectId: String) = remarks.filter { it.projectId == projectId }
 
@@ -241,6 +232,11 @@ object SampleData {
             firestore.collection("Users").document(user.identifier.lowercase()).set(map)
                 .addOnSuccessListener { Log.d("FirebaseSync", "User saved to Firebase: ${user.identifier}") }
                 .addOnFailureListener { e -> Log.e("FirebaseSync", "Failed to save user to Firebase", e) }
+
+            if (user.role.equals("Instructor", ignoreCase = true)) {
+                firestore.collection("teachers").document(user.displayName)
+                    .set(mapOf("instructorName" to user.displayName, "role" to "Instructor", "identifier" to user.identifier))
+            }
         } catch (e: Exception) {
             Log.e("FirebaseSync", "Error saving user to Firebase", e)
         }
@@ -257,9 +253,8 @@ object SampleData {
                 "adviser" to (project.adviser ?: ""),
                 "ownerName" to project.ownerName,
             )
-            // Organized hierarchy: Students -> {StudentName} -> projects -> {projectId}
-            val studentDoc = firestore.collection("Students").document(project.ownerName)
-            studentDoc.set(mapOf("name" to project.ownerName, "role" to "Student"))
+            val studentDoc = firestore.collection("students").document(project.ownerName)
+            studentDoc.set(mapOf("studentName" to project.ownerName, "role" to "Student"))
             studentDoc.collection("projects").document(project.id).set(map)
                 .addOnSuccessListener {
                     Log.d("FirebaseSync", "Project saved to Firebase: ${project.id}")
@@ -269,9 +264,6 @@ object SampleData {
                     Log.e("FirebaseSync", "Failed to save project to Firebase", e)
                     context?.let { ctx -> Toast.makeText(ctx, "Firebase error: ${e.message}", Toast.LENGTH_LONG).show() }
                 }
-
-            // Also save to top-level "projects" collection for flat queries
-            firestore.collection("projects").document(project.id).set(map)
         } catch (e: Exception) {
             Log.e("FirebaseSync", "Error saving project to Firebase", e)
         }
@@ -290,9 +282,8 @@ object SampleData {
                 "completedAt" to (task.completedAt?.toString() ?: ""),
             )
             val owner = projectById(task.projectId)?.ownerName ?: currentUserName
-            // Organized hierarchy: Students -> {StudentName} -> tasks -> {taskId}
-            val studentDoc = firestore.collection("Students").document(owner)
-            studentDoc.set(mapOf("name" to owner, "role" to "Student"))
+            val studentDoc = firestore.collection("students").document(owner)
+            studentDoc.set(mapOf("studentName" to owner, "role" to "Student"))
             studentDoc.collection("tasks").document(task.id).set(map)
                 .addOnSuccessListener {
                     Log.d("FirebaseSync", "Task saved to Firebase: ${task.id}")
@@ -302,9 +293,6 @@ object SampleData {
                     Log.e("FirebaseSync", "Failed to save task to Firebase", e)
                     context?.let { ctx -> Toast.makeText(ctx, "Firebase error: ${e.message}", Toast.LENGTH_LONG).show() }
                 }
-
-            // Also save to top-level "tasks" collection
-            firestore.collection("tasks").document(task.id).set(map)
         } catch (e: Exception) {
             Log.e("FirebaseSync", "Error saving task to Firebase", e)
         }
@@ -318,9 +306,9 @@ object SampleData {
                 "instructorName" to remark.instructorName,
                 "message" to remark.message,
             )
-            // Organized hierarchy: Teachers -> {TeacherName} -> remarks -> {remarkId}
-            val teacherDoc = firestore.collection("Teachers").document(remark.instructorName)
-            teacherDoc.set(mapOf("name" to remark.instructorName, "role" to "Instructor"))
+            // Organized hierarchy: teachers -> {TeacherName} -> remarks -> {remarkId}
+            val teacherDoc = firestore.collection("teachers").document(remark.instructorName)
+            teacherDoc.set(mapOf("instructorName" to remark.instructorName, "role" to "Instructor"))
             teacherDoc.collection("remarks").document(remark.id).set(map)
                 .addOnSuccessListener {
                     Log.d("FirebaseSync", "Remark saved to Firebase: ${remark.id}")
@@ -331,7 +319,7 @@ object SampleData {
                     context?.let { ctx -> Toast.makeText(ctx, "Firebase error: ${e.message}", Toast.LENGTH_LONG).show() }
                 }
 
-            // Also save to top-level "remarks" collection
+            // Also save to top-level "remarks" collection so remarks are guaranteed to sync
             firestore.collection("remarks").document(remark.id).set(map)
         } catch (e: Exception) {
             Log.e("FirebaseSync", "Error saving remark to Firebase", e)
@@ -341,8 +329,7 @@ object SampleData {
     private fun deleteProjectFromFirebase(id: String, context: Context? = null) {
         try {
             val owner = projectById(id)?.ownerName ?: currentUserName
-            firestore.collection("Students").document(owner).collection("projects").document(id).delete()
-            firestore.collection("projects").document(id).delete()
+            firestore.collection("students").document(owner).collection("projects").document(id).delete()
                 .addOnSuccessListener {
                     Log.d("FirebaseSync", "Project deleted from Firebase: $id")
                     context?.let { ctx -> Toast.makeText(ctx, "Firebase: Project deleted!", Toast.LENGTH_SHORT).show() }
@@ -376,37 +363,117 @@ object SampleData {
                         if (idx >= 0) users[idx] = u else users.add(u)
                     }
                 }
+                .addOnFailureListener { e -> Log.e("FirebaseSync", "Failed to fetch Users from Firebase", e) }
 
-            firestore.collection("projects").get()
+            // Helper to process and add fetched projects
+            val processProjects: (List<Project>) -> Unit = { fetched ->
+                if (fetched.isNotEmpty()) {
+                    fetched.forEach { remote ->
+                        val idx = projects.indexOfFirst { it.id == remote.id }
+                        if (idx >= 0) projects[idx] = remote else projects.add(remote)
+                        remote.adviser?.let { adviser ->
+                            if (!adviserNames.contains(adviser)) adviserNames.add(adviser)
+                        }
+                        if (remote.ownerName.isNotBlank() && !studentNames.contains(remote.ownerName)) {
+                            studentNames.add(remote.ownerName)
+                        }
+                    }
+                    onComplete?.invoke()
+                }
+            }
+
+            val projectParser: (QuerySnapshot) -> List<Project> = { snapshot ->
+                snapshot.documents.mapNotNull { doc ->
+                    try {
+                        Project(
+                            id = doc.getString("id") ?: doc.id,
+                            title = doc.getString("title") ?: "",
+                            course = doc.getString("course") ?: "",
+                            description = doc.getString("description") ?: "",
+                            dueDate = LocalDate.parse(doc.getString("dueDate")),
+                            adviser = doc.getString("adviser").takeIf { !it.isNullOrEmpty() },
+                            ownerName = doc.getString("ownerName") ?: "Student",
+                        )
+                    } catch (_: Exception) { null }
+                }
+            }
+
+            firestore.collectionGroup("projects").get()
+                .addOnSuccessListener { snapshot -> processProjects(projectParser(snapshot)) }
+                .addOnFailureListener { e -> Log.e("FirebaseSync", "Failed to fetch projects from Firebase", e) }
+
+            firestore.collectionGroup("user_projects").get()
+                .addOnSuccessListener { snapshot -> processProjects(projectParser(snapshot)) }
+
+            val taskParser: (QuerySnapshot) -> List<Task> = { snapshot ->
+                snapshot.documents.mapNotNull { doc ->
+                    try {
+                        Task(
+                            id = doc.getString("id") ?: doc.id,
+                            projectId = doc.getString("projectId") ?: "",
+                            title = doc.getString("title") ?: "",
+                            description = doc.getString("description") ?: "",
+                            dueDate = LocalDate.parse(doc.getString("dueDate")),
+                            priority = Priority.valueOf(doc.getString("priority") ?: "MEDIUM"),
+                            status = TaskStatus.valueOf(doc.getString("status") ?: "NOT_STARTED"),
+                            completedAt = doc.getString("completedAt").takeIf { !it.isNullOrEmpty() }?.let { LocalDate.parse(it) },
+                        )
+                    } catch (_: Exception) { null }
+                }
+            }
+
+            val processTasks: (List<Task>) -> Unit = { fetchedTasks ->
+                fetchedTasks.forEach { remote ->
+                    val idx = tasks.indexOfFirst { it.id == remote.id }
+                    if (idx >= 0) tasks[idx] = remote else tasks.add(remote)
+                }
+            }
+
+            firestore.collectionGroup("tasks").get()
+                .addOnSuccessListener { snapshot -> processTasks(taskParser(snapshot)) }
+                .addOnFailureListener { e -> Log.e("FirebaseSync", "Failed to fetch tasks from Firebase", e) }
+
+            firestore.collectionGroup("user_tasks").get()
+                .addOnSuccessListener { snapshot -> processTasks(taskParser(snapshot)) }
+
+            // Fetch from both collectionGroup AND top-level remarks collection for reliability
+            firestore.collectionGroup("remarks").get()
                 .addOnSuccessListener { snapshot ->
-                    val fetched = snapshot.documents.mapNotNull { doc ->
+                    val fetchedRemarks = snapshot.documents.mapNotNull { doc ->
                         try {
-                            Project(
+                            Remark(
                                 id = doc.getString("id") ?: doc.id,
-                                title = doc.getString("title") ?: "",
-                                course = doc.getString("course") ?: "",
-                                description = doc.getString("description") ?: "",
-                                dueDate = LocalDate.parse(doc.getString("dueDate")),
-                                adviser = doc.getString("adviser").takeIf { !it.isNullOrEmpty() },
-                                ownerName = doc.getString("ownerName") ?: "Student",
+                                projectId = doc.getString("projectId") ?: "",
+                                instructorName = doc.getString("instructorName") ?: "",
+                                message = doc.getString("message") ?: "",
                             )
                         } catch (_: Exception) { null }
                     }
-                    if (fetched.isNotEmpty()) {
-                        projects.clear()
-                        projects.addAll(fetched)
-                        fetched.forEach { p ->
-                            p.adviser?.let { adviser ->
-                                if (!adviserNames.contains(adviser)) adviserNames.add(adviser)
-                            }
-                            if (p.ownerName.isNotBlank() && !studentNames.contains(p.ownerName)) {
-                                studentNames.add(p.ownerName)
-                            }
-                        }
-                        onComplete?.invoke()
+                    fetchedRemarks.forEach { remote ->
+                        val idx = remarks.indexOfFirst { it.id == remote.id }
+                        if (idx >= 0) remarks[idx] = remote else remarks.add(remote)
                     }
                 }
-                .addOnFailureListener { e -> Log.e("FirebaseSync", "Failed to fetch projects from Firebase", e) }
+                .addOnFailureListener { e -> Log.e("FirebaseSync", "Failed to fetch remarks group from Firebase", e) }
+
+            firestore.collection("remarks").get()
+                .addOnSuccessListener { snapshot ->
+                    val fetchedRemarks = snapshot.documents.mapNotNull { doc ->
+                        try {
+                            Remark(
+                                id = doc.getString("id") ?: doc.id,
+                                projectId = doc.getString("projectId") ?: "",
+                                instructorName = doc.getString("instructorName") ?: "",
+                                message = doc.getString("message") ?: "",
+                            )
+                        } catch (_: Exception) { null }
+                    }
+                    fetchedRemarks.forEach { remote ->
+                        val idx = remarks.indexOfFirst { it.id == remote.id }
+                        if (idx >= 0) remarks[idx] = remote else remarks.add(remote)
+                    }
+                }
+                .addOnFailureListener { e -> Log.e("FirebaseSync", "Failed to fetch remarks from Firebase", e) }
         } catch (e: Exception) {
             Log.e("FirebaseSync", "Error syncing from Firebase", e)
         }

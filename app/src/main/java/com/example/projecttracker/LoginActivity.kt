@@ -2,6 +2,7 @@ package com.example.projecttracker
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.example.projecttracker.databinding.ActivityLoginBinding
@@ -113,18 +114,25 @@ class LoginActivity : AppCompatActivity() {
                 Toast.makeText(this, "New $role account created for $displayName", Toast.LENGTH_SHORT).show()
             }
 
-            // Attempt Firebase Auth sign-in if email format is used
-            if (input.contains("@")) {
-                try {
+            // Attempt Firebase Auth sign-in or anonymous sign-in to satisfy Firestore auth rules
+            try {
+                if (input.contains("@")) {
                     auth.signInWithEmailAndPassword(input, pw)
                         .addOnCompleteListener { task ->
-                            if (task.isSuccessful) {
-                                Toast.makeText(this, "Firebase Auth: Signed in as ${auth.currentUser?.email}", Toast.LENGTH_SHORT).show()
+                            if (!task.isSuccessful) {
+                                auth.createUserWithEmailAndPassword(input, pw)
+                                    .addOnFailureListener {
+                                        auth.signInAnonymously()
+                                    }
                             }
                         }
-                } catch (_: Exception) {
-                    // Fallback to local session
+                } else {
+                    if (auth.currentUser == null) {
+                        auth.signInAnonymously()
+                    }
                 }
+            } catch (e: Exception) {
+                Log.e("LoginActivity", "Firebase Auth exception", e)
             }
 
             val target = if (SampleData.isInstructor) AdviseeListActivity::class.java else MainActivity::class.java

@@ -31,10 +31,15 @@ class ProjectAdapter(private val onClick: (Project) -> Unit) : RecyclerView.Adap
         val done = tasks.count { it.status == TaskStatus.COMPLETED }
         with(holder.b) {
             val context = root.context
+            if (SampleData.isInstructor) {
+                tvStudentOwner.visibility = View.VISIBLE
+                tvStudentOwner.text = context.getString(R.string.student_owner_format, p.ownerName)
+            } else {
+                tvStudentOwner.visibility = View.GONE
+            }
             tvTitle.text = p.title
-            val owner = if (SampleData.isInstructor) " · ${p.ownerName}" else ""
             val adviserText = p.adviser ?: context.getString(R.string.none)
-            tvMeta.text = context.getString(R.string.project_adapter_meta, p.course, p.dueDate.format(DATE_FMT), adviserText, owner)
+            tvMeta.text = context.getString(R.string.project_adapter_meta, p.course, p.dueDate.format(DATE_FMT), adviserText)
             pbProgress.progress = pct
             tvProgress.text = if (tasks.isEmpty()) "No tasks yet" else
                 "$pct% · $done of ${tasks.size} tasks done" +

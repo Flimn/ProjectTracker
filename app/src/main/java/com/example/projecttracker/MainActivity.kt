@@ -13,10 +13,9 @@ class MainActivity : AppCompatActivity() {
         SampleData.initData(this)
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         b.bottomNav.setOnItemSelectedListener { item ->
-             val (f: Fragment, titleText: String) = when (item.itemId) {
+            val (f: Fragment, titleText: String) = when (item.itemId) {
                 R.id.nav_dashboard -> DashboardFragment() to "Dashboard"
                 R.id.nav_projects -> ProjectsFragment() to "Projects"
                 else -> AllTasksFragment() to "All Tasks"
@@ -26,10 +25,5 @@ class MainActivity : AppCompatActivity() {
             true
         }
         if (savedInstanceState == null) b.bottomNav.selectedItemId = R.id.nav_dashboard
-    }
-
-    override fun onSupportNavigateUp(): Boolean {
-        finish()
-        return true
     }
 }

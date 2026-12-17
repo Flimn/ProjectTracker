@@ -48,6 +48,16 @@ class ProjectDetailsActivity : AppCompatActivity() {
             b.fabAddTask.visibility = View.GONE
             b.llOwnerActions.visibility = View.GONE
             b.llRemarkInput.visibility = View.VISIBLE
+            b.btnRemindStudent.visibility = View.VISIBLE
+        }
+
+        b.btnRemindStudent.setOnClickListener {
+            val p = SampleData.projectById(projectId) ?: return@setOnClickListener
+            val msg = getString(R.string.reminder_remark_text, SampleData.currentUserName, p.dueDate.format(DATE_FMT))
+            val remark = Remark(SampleData.newId("r"), projectId, SampleData.currentUserName, msg)
+            SampleData.addRemark(remark, this)
+            Toast.makeText(this, getString(R.string.reminder_sent_toast, p.ownerName), Toast.LENGTH_SHORT).show()
+            refresh()
         }
 
         b.fabAddTask.setOnClickListener {
@@ -91,7 +101,13 @@ class ProjectDetailsActivity : AppCompatActivity() {
         val pct = DeadlineHelper.progress(tasks)
         title = p.title
         val adviserDisplay = p.adviser ?: getString(R.string.none)
-        b.tvInfo.text = getString(R.string.project_info_format, p.course, p.dueDate.format(DATE_FMT), adviserDisplay, p.description)
+        if (SampleData.isInstructor) {
+            b.tvStudentOwnerHeader.visibility = View.VISIBLE
+            b.tvStudentOwnerHeader.text = getString(R.string.student_owner_format, p.ownerName)
+        } else {
+            b.tvStudentOwnerHeader.visibility = View.GONE
+        }
+        b.tvInfo.text = getString(R.string.project_info_format_no_owner, p.course, p.dueDate.format(DATE_FMT), adviserDisplay, p.description)
         b.pbProgress.progress = pct
         b.tvProgress.text = if (tasks.isEmpty()) "No tasks yet" else
             "$pct% · ${tasks.count { it.status == TaskStatus.COMPLETED }} of ${tasks.size} tasks done · ${DeadlineHelper.overdueCount(tasks)} overdue"
