@@ -17,6 +17,7 @@ object SampleData {
     var currentUserName = "Student"
     var isInstructor = false
 
+    val users = mutableListOf<User>()
     val projects = mutableListOf<Project>()
     val tasks = mutableListOf<Task>()
     val remarks = mutableListOf<Remark>()
@@ -35,6 +36,13 @@ object SampleData {
         projects.clear()
         tasks.clear()
         remarks.clear()
+        users.clear()
+
+        users.add(User("student", "123456", "Student", "Student"))
+        users.add(User("juan", "123456", "Student", "Juan Dela Cruz"))
+        users.add(User("reyes", "123456", "Instructor", "Prof. Reyes"))
+        users.add(User("santos", "123456", "Instructor", "Prof. Santos"))
+
         if (!adviserNames.contains("Prof. Reyes")) adviserNames.add("Prof. Reyes")
         if (!adviserNames.contains("Prof. Santos")) adviserNames.add("Prof. Santos")
         if (!studentNames.contains("Student")) studentNames.add("Student")
@@ -66,6 +74,7 @@ object SampleData {
         val savedRemarks = prefs.getString("remarks", null)
         val savedAdvisers = prefs.getString("advisers", null)
         val savedStudents = prefs.getString("students", null)
+        val savedUsers = prefs.getString("users", null)
 
         if (!savedProjects.isNullOrEmpty() && !savedTasks.isNullOrEmpty()) {
             try {
@@ -86,6 +95,16 @@ object SampleData {
                     val rArray = JSONArray(savedRemarks)
                     for (i in 0 until rArray.length()) {
                         remarks.add(remarkFromJson(rArray.getJSONObject(i)))
+                    }
+                }
+
+                if (!savedUsers.isNullOrEmpty()) {
+                    val uArray = JSONArray(savedUsers)
+                    for (i in 0 until uArray.length()) {
+                        val u = userFromJson(uArray.getJSONObject(i))
+                        if (!users.any { it.identifier.equals(u.identifier, ignoreCase = true) }) {
+                            users.add(u)
+                        }
                     }
                 }
 
@@ -123,6 +142,7 @@ object SampleData {
             val rArray = JSONArray().apply { remarks.forEach { put(it.toJson()) } }
             val aArray = JSONArray().apply { adviserNames.forEach { put(it) } }
             val sArray = JSONArray().apply { studentNames.forEach { put(it) } }
+            val uArray = JSONArray().apply { users.forEach { put(it.toJson()) } }
 
             prefs.edit {
                 putString("projects", pArray.toString())
@@ -130,10 +150,21 @@ object SampleData {
                 putString("remarks", rArray.toString())
                 putString("advisers", aArray.toString())
                 putString("students", sArray.toString())
+                putString("users", uArray.toString())
             }
         } catch (e: Exception) {
             e.printStackTrace()
         }
+    }
+
+    fun findUser(identifier: String): User? =
+        users.firstOrNull { it.identifier.equals(identifier.trim(), ignoreCase = true) }
+
+    fun registerUser(user: User, context: Context? = null) {
+        val i = users.indexOfFirst { it.identifier.equals(user.identifier, ignoreCase = true) }
+        if (i >= 0) users[i] = user else users.add(user)
+        context?.let { persist(it) }
+        saveUserToFirebase(user)
     }
 
     fun addAdviserName(name: String, context: Context? = null) {
@@ -199,6 +230,22 @@ object SampleData {
     }
 
     // --- FIREBASE CREATE (WRITE) OPERATIONS ---
+    private fun saveUserToFirebase(user: User) {
+        try {
+            val map = mapOf(
+                "identifier" to user.identifier.lowercase(),
+                "password" to user.password,
+                "role" to user.role,
+                "displayName" to user.displayName,
+            )
+            firestore.collection("Users").document(user.identifier.lowercase()).set(map)
+                .addOnSuccessListener { Log.d("FirebaseSync", "User saved to Firebase: ${user.identifier}") }
+                .addOnFailureListener { e -> Log.e("FirebaseSync", "Failed to save user to Firebase", e) }
+        } catch (e: Exception) {
+            Log.e("FirebaseSync", "Error saving user to Firebase", e)
+        }
+    }
+
     private fun saveProjectToFirebase(project: Project, context: Context? = null) {
         try {
             val map = mapOf(
@@ -210,7 +257,10 @@ object SampleData {
                 "adviser" to (project.adviser ?: ""),
                 "ownerName" to project.ownerName,
             )
-            firestore.collection("projects").document(project.id).set(map)
+            // Organized hierarchy: Students -> {StudentName} -> projects -> {projectId}
+            val studentDoc = firestore.collection("Students").document(project.ownerName)
+            studentDoc.set(mapOf("name" to project.ownerName, "role" to "Student"))
+            studentDoc.collection("projects").document(project.id).set(map)
                 .addOnSuccessListener {
                     Log.d("FirebaseSync", "Project saved to Firebase: ${project.id}")
                     context?.let { ctx -> Toast.makeText(ctx, "Firebase: Project synced!", Toast.LENGTH_SHORT).show() }
@@ -219,6 +269,9 @@ object SampleData {
                     Log.e("FirebaseSync", "Failed to save project to Firebase", e)
                     context?.let { ctx -> Toast.makeText(ctx, "Firebase error: ${e.message}", Toast.LENGTH_LONG).show() }
                 }
+
+            // Also save to top-level "projects" collection for flat queries
+            firestore.collection("projects").document(project.id).set(map)
         } catch (e: Exception) {
             Log.e("FirebaseSync", "Error saving project to Firebase", e)
         }
@@ -236,7 +289,11 @@ object SampleData {
                 "status" to task.status.name,
                 "completedAt" to (task.completedAt?.toString() ?: ""),
             )
-            firestore.collection("tasks").document(task.id).set(map)
+            val owner = projectById(task.projectId)?.ownerName ?: currentUserName
+            // Organized hierarchy: Students -> {StudentName} -> tasks -> {taskId}
+            val studentDoc = firestore.collection("Students").document(owner)
+            studentDoc.set(mapOf("name" to owner, "role" to "Student"))
+            studentDoc.collection("tasks").document(task.id).set(map)
                 .addOnSuccessListener {
                     Log.d("FirebaseSync", "Task saved to Firebase: ${task.id}")
                     context?.let { ctx -> Toast.makeText(ctx, "Firebase: Task synced!", Toast.LENGTH_SHORT).show() }
@@ -245,6 +302,9 @@ object SampleData {
                     Log.e("FirebaseSync", "Failed to save task to Firebase", e)
                     context?.let { ctx -> Toast.makeText(ctx, "Firebase error: ${e.message}", Toast.LENGTH_LONG).show() }
                 }
+
+            // Also save to top-level "tasks" collection
+            firestore.collection("tasks").document(task.id).set(map)
         } catch (e: Exception) {
             Log.e("FirebaseSync", "Error saving task to Firebase", e)
         }
@@ -258,7 +318,10 @@ object SampleData {
                 "instructorName" to remark.instructorName,
                 "message" to remark.message,
             )
-            firestore.collection("remarks").document(remark.id).set(map)
+            // Organized hierarchy: Teachers -> {TeacherName} -> remarks -> {remarkId}
+            val teacherDoc = firestore.collection("Teachers").document(remark.instructorName)
+            teacherDoc.set(mapOf("name" to remark.instructorName, "role" to "Instructor"))
+            teacherDoc.collection("remarks").document(remark.id).set(map)
                 .addOnSuccessListener {
                     Log.d("FirebaseSync", "Remark saved to Firebase: ${remark.id}")
                     context?.let { ctx -> Toast.makeText(ctx, "Firebase: Remark synced!", Toast.LENGTH_SHORT).show() }
@@ -267,6 +330,9 @@ object SampleData {
                     Log.e("FirebaseSync", "Failed to save remark to Firebase", e)
                     context?.let { ctx -> Toast.makeText(ctx, "Firebase error: ${e.message}", Toast.LENGTH_LONG).show() }
                 }
+
+            // Also save to top-level "remarks" collection
+            firestore.collection("remarks").document(remark.id).set(map)
         } catch (e: Exception) {
             Log.e("FirebaseSync", "Error saving remark to Firebase", e)
         }
@@ -274,6 +340,8 @@ object SampleData {
 
     private fun deleteProjectFromFirebase(id: String, context: Context? = null) {
         try {
+            val owner = projectById(id)?.ownerName ?: currentUserName
+            firestore.collection("Students").document(owner).collection("projects").document(id).delete()
             firestore.collection("projects").document(id).delete()
                 .addOnSuccessListener {
                     Log.d("FirebaseSync", "Project deleted from Firebase: $id")
@@ -291,6 +359,24 @@ object SampleData {
     // --- FIREBASE READ (RETRIEVE) OPERATIONS ---
     fun syncFromFirebase(onComplete: (() -> Unit)? = null) {
         try {
+            firestore.collection("Users").get()
+                .addOnSuccessListener { snapshot ->
+                    val fetchedUsers = snapshot.documents.mapNotNull { doc ->
+                        try {
+                            User(
+                                identifier = doc.getString("identifier") ?: doc.id,
+                                password = doc.getString("password") ?: "",
+                                role = doc.getString("role") ?: "Student",
+                                displayName = doc.getString("displayName") ?: "Student",
+                            )
+                        } catch (_: Exception) { null }
+                    }
+                    fetchedUsers.forEach { u ->
+                        val idx = users.indexOfFirst { it.identifier.equals(u.identifier, ignoreCase = true) }
+                        if (idx >= 0) users[idx] = u else users.add(u)
+                    }
+                }
+
             firestore.collection("projects").get()
                 .addOnSuccessListener { snapshot ->
                     val fetched = snapshot.documents.mapNotNull { doc ->
@@ -325,6 +411,20 @@ object SampleData {
             Log.e("FirebaseSync", "Error syncing from Firebase", e)
         }
     }
+
+    private fun User.toJson() = JSONObject().apply {
+        put("identifier", identifier)
+        put("password", password)
+        put("role", role)
+        put("displayName", displayName)
+    }
+
+    private fun userFromJson(json: JSONObject) = User(
+        identifier = json.getString("identifier"),
+        password = json.getString("password"),
+        role = json.getString("role"),
+        displayName = json.getString("displayName"),
+    )
 
     private fun Project.toJson() = JSONObject().apply {
         put("id", id)

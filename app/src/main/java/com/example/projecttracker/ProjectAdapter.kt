@@ -1,5 +1,6 @@
 package com.example.projecttracker
 
+import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -11,6 +12,7 @@ class ProjectAdapter(private val onClick: (Project) -> Unit) : RecyclerView.Adap
 
     class VH(val b: ItemProjectBinding) : RecyclerView.ViewHolder(b.root)
 
+    @SuppressLint("NotifyDataSetChanged")
     fun submit(list: List<Project>) {
         items = list
         notifyDataSetChanged()
@@ -28,16 +30,18 @@ class ProjectAdapter(private val onClick: (Project) -> Unit) : RecyclerView.Adap
         val overdue = DeadlineHelper.overdueCount(tasks)
         val done = tasks.count { it.status == TaskStatus.COMPLETED }
         with(holder.b) {
+            val context = root.context
             tvTitle.text = p.title
             val owner = if (SampleData.isInstructor) " · ${p.ownerName}" else ""
-            tvMeta.text = "${p.course} · Due ${p.dueDate.format(DATE_FMT)} · Adviser: ${p.adviser ?: "none"}$owner"
+            val adviserText = p.adviser ?: context.getString(R.string.none)
+            tvMeta.text = context.getString(R.string.project_adapter_meta, p.course, p.dueDate.format(DATE_FMT), adviserText, owner)
             pbProgress.progress = pct
             tvProgress.text = if (tasks.isEmpty()) "No tasks yet" else
                 "$pct% · $done of ${tasks.size} tasks done" +
                         if (DeadlineHelper.isProjectCompleted(tasks)) " · Completed" else ""
             if (overdue > 0) {
                 tvOverdue.visibility = View.VISIBLE
-                tvOverdue.text = "$overdue overdue"
+                tvOverdue.text = context.getString(R.string.overdue_count, overdue)
             } else tvOverdue.visibility = View.GONE
             root.setOnClickListener { onClick(p) }
         }

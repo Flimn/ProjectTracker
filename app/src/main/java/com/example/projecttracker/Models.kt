@@ -25,6 +25,13 @@ enum class DeadlineState(val label: String, val colorHex: String) {
     PENDING("PENDING", "#1565C0")
 }
 
+data class User(
+    val identifier: String,
+    val password: String,
+    val role: String,
+    val displayName: String
+) : Serializable
+
 data class Project(
     val id: String,
     var title: String,

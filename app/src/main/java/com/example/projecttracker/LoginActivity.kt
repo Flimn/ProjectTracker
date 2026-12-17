@@ -2,7 +2,6 @@ package com.example.projecttracker
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.example.projecttracker.databinding.ActivityLoginBinding
@@ -20,22 +19,10 @@ class LoginActivity : AppCompatActivity() {
 
         title = getString(R.string.login)
 
-        fun updateAutocompleteOptions(isInstructorMode: Boolean) {
-            val names = if (isInstructorMode) SampleData.adviserNames else SampleData.studentNames
-            val adapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, names)
-            b.etIdentifier.setAdapter(adapter)
-        }
-
-        updateAutocompleteOptions(false)
-
-        b.etIdentifier.setOnClickListener { b.etIdentifier.showDropDown() }
-
         // Switch UI mode when role toggle button changes
         b.toggleRole.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
-                val isInstructorMode = checkedId == R.id.btnInstructorRole
-                updateAutocompleteOptions(isInstructorMode)
-                if (isInstructorMode) {
+                if (checkedId == R.id.btnInstructorRole) {
                     b.tvPortalTitle.text = getString(R.string.instructor_login_title)
                     b.etIdentifier.hint = getString(R.string.instructor_username_hint)
                     b.btnLogin.text = getString(R.string.login_as_instructor)
@@ -61,26 +48,69 @@ class LoginActivity : AppCompatActivity() {
             }
 
             val isInstructor = b.toggleRole.checkedButtonId == R.id.btnInstructorRole
-            SampleData.isInstructor = isInstructor
+            val role = if (isInstructor) "Instructor" else "Student"
+            val identifierKey = input.lowercase()
 
-            val displayName = if (input.contains("@")) {
-                input.substringBefore("@").replaceFirstChar { it.uppercase() }
+            val displayName = if (isInstructor) {
+                if (input.startsWith("Prof.", ignoreCase = true) || input.startsWith("Dr.", ignoreCase = true)) {
+                    input
+                } else {
+                    "Prof. ${input.replaceFirstChar { it.uppercase() }}"
+                }
             } else {
-                input.replaceFirstChar { it.uppercase() }
+                if (input.contains("@")) {
+                    input.substringBefore("@").replaceFirstChar { it.uppercase() }
+                } else {
+                    input.replaceFirstChar { it.uppercase() }
+                }
             }
 
-            if (isInstructor) {
-                val instructorTitle = if (displayName.startsWith("Prof.", ignoreCase = true) || displayName.startsWith("Dr.", ignoreCase = true)) {
-                    displayName
-                } else {
-                    "Prof. $displayName"
+            // Check if user already exists
+            val existingUser = SampleData.findUser(identifierKey)
+            if (existingUser != null) {
+                // Check if role matches selected portal
+                if (existingUser.role != role) {
+                    val roleErrMsg = "Account registered as a ${existingUser.role}"
+                    b.etIdentifier.error = roleErrMsg
+                    Toast.makeText(
+                        this,
+                        "This account is registered as a ${existingUser.role}. Please switch to the ${existingUser.role} Portal.",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    return@setOnClickListener
                 }
-                SampleData.INSTRUCTOR_NAME = instructorTitle
-                SampleData.currentUserName = instructorTitle
-                SampleData.addAdviserName(instructorTitle, this)
+                // Validate password
+                if (existingUser.password != pw) {
+                    b.etPassword.error = "Incorrect password for this user"
+                    Toast.makeText(this, "Incorrect password for $displayName", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                SampleData.isInstructor = (existingUser.role == "Instructor")
+                SampleData.currentUserName = existingUser.displayName
+                if (SampleData.isInstructor) {
+                    SampleData.INSTRUCTOR_NAME = existingUser.displayName
+                    SampleData.addAdviserName(existingUser.displayName, this)
+                } else {
+                    SampleData.addStudentName(existingUser.displayName, this)
+                }
             } else {
+                // Register NEW user with password
+                val newUser = User(
+                    identifier = identifierKey,
+                    password = pw,
+                    role = role,
+                    displayName = displayName,
+                )
+                SampleData.registerUser(newUser, this)
+                SampleData.isInstructor = isInstructor
                 SampleData.currentUserName = displayName
-                SampleData.addStudentName(displayName, this)
+                if (isInstructor) {
+                    SampleData.INSTRUCTOR_NAME = displayName
+                    SampleData.addAdviserName(displayName, this)
+                } else {
+                    SampleData.addStudentName(displayName, this)
+                }
+                Toast.makeText(this, "New $role account created for $displayName", Toast.LENGTH_SHORT).show()
             }
 
             // Attempt Firebase Auth sign-in if email format is used
@@ -97,7 +127,7 @@ class LoginActivity : AppCompatActivity() {
                 }
             }
 
-            val target = if (isInstructor) AdviseeListActivity::class.java else MainActivity::class.java
+            val target = if (SampleData.isInstructor) AdviseeListActivity::class.java else MainActivity::class.java
             startActivity(Intent(this, target))
             finish()
         }

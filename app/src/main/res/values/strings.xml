@@ -50,6 +50,10 @@
     <string name="all_states">All states</string>
     <string name="all_projects">All projects</string>
     <string name="project_info_format">Course: %1$s   Due: %2$s\nAdviser: %3$s\n%4$s</string>
+    <string name="project_adapter_meta">%1$s · Due %2$s · Adviser: %3$s%4$s</string>
+    <string name="task_adapter_meta">%1$s · Due %2$s · %3$s · %4$s</string>
+    <string name="overdue_count">%1$d overdue</string>
+    <string name="same_day_tasks_count">! %1$d tasks due this day</string>
     <string name="advisee_projects_title">Advisee Projects</string>
     <string name="delete_project_dialog_title">Delete project?</string>
     <string name="delete_project_dialog_message">This also deletes its tasks and remarks.</string>
