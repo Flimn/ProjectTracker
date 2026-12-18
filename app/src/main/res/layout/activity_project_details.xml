@@ -12,6 +12,20 @@
         android:padding="16dp">
 
         <TextView
+            android:id="@+id/tvDueNowBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:background="#FF1744"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:textSize="14sp"
+            android:padding="10dp"
+            android:gravity="center"
+            android:text="DUE NOW - PROJECT IS DUE TODAY!"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/tvStudentOwnerHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

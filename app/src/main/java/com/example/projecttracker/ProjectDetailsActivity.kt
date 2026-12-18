@@ -7,7 +7,9 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.toColorInt
 import com.example.projecttracker.databinding.ActivityProjectDetailsBinding
+import java.time.LocalDate
 
 class ProjectDetailsActivity : AppCompatActivity() {
     private lateinit var b: ActivityProjectDetailsBinding
@@ -99,6 +101,23 @@ class ProjectDetailsActivity : AppCompatActivity() {
         val p = SampleData.projectById(projectId) ?: run { finish(); return }
         val tasks = SampleData.tasksOf(projectId)
         val pct = DeadlineHelper.progress(tasks)
+        val today = LocalDate.now()
+        val isProjectDueToday = p.dueDate.isEqual(today)
+        val isProjectOverdue = p.dueDate.isBefore(today) && !DeadlineHelper.isProjectCompleted(tasks)
+        val dueNowTasks = tasks.count { DeadlineHelper.stateOf(it) == DeadlineState.DUE_NOW }
+
+        if (isProjectDueToday || dueNowTasks > 0) {
+            b.tvDueNowBanner.visibility = View.VISIBLE
+            b.tvDueNowBanner.text = "DUE NOW - PROJECT / TASKS ARE DUE TODAY!"
+            b.tvDueNowBanner.setBackgroundColor("#FF1744".toColorInt())
+        } else if (isProjectOverdue || DeadlineHelper.overdueCount(tasks) > 0) {
+            b.tvDueNowBanner.visibility = View.VISIBLE
+            b.tvDueNowBanner.text = "OVERDUE - ACTION REQUIRED IMMEDIATELY!"
+            b.tvDueNowBanner.setBackgroundColor("#D32F2F".toColorInt())
+        } else {
+            b.tvDueNowBanner.visibility = View.GONE
+        }
+
         title = p.title
         val adviserDisplay = p.adviser ?: getString(R.string.none)
         if (SampleData.isInstructor) {

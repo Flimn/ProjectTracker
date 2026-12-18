@@ -38,7 +38,27 @@ class TaskAdapter(private val onClick: (Task) -> Unit) : RecyclerView.Adapter<Ta
             tvMeta.text = context.getString(R.string.task_adapter_meta, course, t.dueDate.format(DATE_FMT), t.priority.label, t.status.label)
             tvState.text = state.label
             tvState.setTextColor(color)
-            root.strokeColor = color
+
+            if (state == DeadlineState.DUE_NOW) {
+                tvDueNowBanner.visibility = View.VISIBLE
+                tvDueNowBanner.text = "DUE NOW - TASK IS DUE TODAY!"
+                tvDueNowBanner.setBackgroundColor("#FF1744".toColorInt())
+                root.strokeColor = "#FF1744".toColorInt()
+                root.strokeWidth = 6
+                root.setCardBackgroundColor("#FFF0F2".toColorInt())
+            } else if (state == DeadlineState.OVERDUE) {
+                tvDueNowBanner.visibility = View.VISIBLE
+                tvDueNowBanner.text = "OVERDUE TASK!"
+                tvDueNowBanner.setBackgroundColor("#D32F2F".toColorInt())
+                root.strokeColor = "#D32F2F".toColorInt()
+                root.strokeWidth = 6
+                root.setCardBackgroundColor("#FFEBEE".toColorInt())
+            } else {
+                tvDueNowBanner.visibility = View.GONE
+                root.strokeColor = color
+                root.strokeWidth = 2
+                root.setCardBackgroundColor("#FFFFFF".toColorInt())
+            }
             val n = sameDay[t.dueDate] ?: 0
             if ((t.status != TaskStatus.COMPLETED) && (n >= 2)) {
                 tvSameDay.visibility = View.VISIBLE

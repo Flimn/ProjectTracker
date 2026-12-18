@@ -4,8 +4,10 @@ import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.graphics.toColorInt
 import androidx.recyclerview.widget.RecyclerView
 import com.example.projecttracker.databinding.ItemProjectBinding
+import java.time.LocalDate
 
 class ProjectAdapter(private val onClick: (Project) -> Unit) : RecyclerView.Adapter<ProjectAdapter.VH>() {
     private var items = listOf<Project>()
@@ -29,8 +31,35 @@ class ProjectAdapter(private val onClick: (Project) -> Unit) : RecyclerView.Adap
         val pct = DeadlineHelper.progress(tasks)
         val overdue = DeadlineHelper.overdueCount(tasks)
         val done = tasks.count { it.status == TaskStatus.COMPLETED }
+        val today = LocalDate.now()
+        val isProjectDueToday = p.dueDate.isEqual(today)
+        val isProjectOverdue = p.dueDate.isBefore(today) && !DeadlineHelper.isProjectCompleted(tasks)
+        val hasDueNowTasks = tasks.any { DeadlineHelper.stateOf(it) == DeadlineState.DUE_NOW }
+
         with(holder.b) {
             val context = root.context
+
+            if (isProjectDueToday || hasDueNowTasks) {
+                tvDueNowBanner.visibility = View.VISIBLE
+                tvDueNowBanner.text = "DUE NOW - PROJECT / TASKS DUE TODAY!"
+                tvDueNowBanner.setBackgroundColor("#FF1744".toColorInt())
+                root.strokeColor = "#FF1744".toColorInt()
+                root.strokeWidth = 6
+                root.setCardBackgroundColor("#FFF0F2".toColorInt())
+            } else if (isProjectOverdue || overdue > 0) {
+                tvDueNowBanner.visibility = View.VISIBLE
+                tvDueNowBanner.text = "OVERDUE PROJECT / TASKS!"
+                tvDueNowBanner.setBackgroundColor("#D32F2F".toColorInt())
+                root.strokeColor = "#D32F2F".toColorInt()
+                root.strokeWidth = 6
+                root.setCardBackgroundColor("#FFEBEE".toColorInt())
+            } else {
+                tvDueNowBanner.visibility = View.GONE
+                root.strokeColor = "#00000000".toColorInt()
+                root.strokeWidth = 0
+                root.setCardBackgroundColor("#FFFFFF".toColorInt())
+            }
+
             if (SampleData.isInstructor) {
                 tvStudentOwner.visibility = View.VISIBLE
                 tvStudentOwner.text = context.getString(R.string.student_owner_format, p.ownerName)

@@ -20,7 +20,8 @@ enum class TaskStatus(val label: String) {
 
 enum class DeadlineState(val label: String, val colorHex: String) {
     COMPLETED("COMPLETED", "#2E7D32"),
-    OVERDUE("OVERDUE", "#C62828"),
+    OVERDUE("OVERDUE", "#D32F2F"),
+    DUE_NOW("DUE NOW", "#FF1744"),
     DUE_SOON("DUE SOON", "#EF6C00"),
     PENDING("PENDING", "#1565C0")
 }
@@ -65,6 +66,7 @@ object DeadlineHelper {
     fun stateOf(t: Task, today: LocalDate = LocalDate.now()): DeadlineState = when {
         t.status == TaskStatus.COMPLETED -> DeadlineState.COMPLETED
         t.dueDate.isBefore(today) -> DeadlineState.OVERDUE
+        t.dueDate.isEqual(today) -> DeadlineState.DUE_NOW
         ChronoUnit.DAYS.between(today, t.dueDate) <= 3 -> DeadlineState.DUE_SOON
         else -> DeadlineState.PENDING
     }
@@ -72,7 +74,8 @@ object DeadlineHelper {
     fun progress(tasks: List<Task>): Int =
         if (tasks.isEmpty()) 0 else tasks.count { it.status == TaskStatus.COMPLETED } * 100 / tasks.size
 
-    fun overdueCount(tasks: List<Task>, today: LocalDate = LocalDate.now()): Int = tasks.count { stateOf(it, today) == DeadlineState.OVERDUE }
+    fun overdueCount(tasks: List<Task>, today: LocalDate = LocalDate.now()): Int =
+        tasks.count { stateOf(it, today) == DeadlineState.OVERDUE || stateOf(it, today) == DeadlineState.DUE_NOW }
 
     fun isProjectCompleted(tasks: List<Task>): Boolean =
         tasks.isNotEmpty() && tasks.all { it.status == TaskStatus.COMPLETED }
